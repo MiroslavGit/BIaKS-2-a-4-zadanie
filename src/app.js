@@ -1,10 +1,11 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { sqlInjectionRouter } from './modules/sql-injection/routes.js';
+import { inferenceAttackRouter } from './modules/inference-attack/routes.js';
 
 const publicPath = fileURLToPath(new URL('../public/', import.meta.url));
 
-export function createApp({ sqlInjectionDb }) {
+export function createApp({ sqlInjectionDb, inferenceDb }) {
   const app = express();
   app.disable('x-powered-by');
   app.use((req, res, next) => {
@@ -26,9 +27,10 @@ export function createApp({ sqlInjectionDb }) {
   });
   app.use(express.json({ limit: '8kb' }));
   app.use('/api/sql-injection', sqlInjectionRouter(sqlInjectionDb));
-  // Future modules receive their own router and database dependency here.
+  if (inferenceDb) app.use('/api/inference-attack', inferenceAttackRouter(inferenceDb));
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Neznámy koncový bod API.' }));
   app.get(['/', '/sql-injection'], (_req, res) => res.sendFile(`${publicPath}/index.html`));
+  app.get('/inference-attack', (_req, res) => res.sendFile(`${publicPath}/inference-attack.html`));
   app.use(express.static(publicPath, { index: false, dotfiles: 'deny' }));
   app.use((_req, res) => res.status(404).type('html').send('<!doctype html><html lang="sk"><meta charset="utf-8"><title>Stránka sa nenašla</title><p>Stránka sa nenašla. <a href="/">Späť na úvodnú stránku</a>.</p></html>'));
   app.use((error, _req, res, _next) => {

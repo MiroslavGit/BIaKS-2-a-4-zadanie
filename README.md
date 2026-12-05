@@ -1,8 +1,8 @@
 # Bezpečnostné laboratórium BIaKS
 
-Lokálna aplikácia k zadaniu 2 predmetu BIaKS. Na skutočnej SQLite databáze demonštruje výpis účtov a hesiel, cielené obídenie prihlasovania a neoprávnenú zmenu hesla. Používa jeden formulár, prepínač Zraniteľný/Zabezpečený a SQL inšpektor.
+Laboratórium spája dve zadania predmetu BIaKS v jednej lokálnej aplikácii. Každá časť má vlastnú stránku a SQLite databázu.
 
-## Spustenie
+## Spustenie oboch častí
 
 Požiadavky: **Node.js 22 alebo novší**, npm a webový prehliadač. V priečinku `zadanie 2 a 4` spustite:
 
@@ -11,11 +11,15 @@ npm install
 npm start
 ```
 
-Otvorte **http://localhost:3000** a kliknite na **Otvoriť**. Priamy odkaz: **http://localhost:3000/sql-injection**. Server počúva iba na `127.0.0.1:3000`; ukončíte ho cez `Ctrl+C`. Ak PowerShell blokuje `npm.ps1`, používajte namiesto `npm` príkaz `npm.cmd`.
+Otvorte **http://localhost:3000** a kliknite na **Otvoriť** pri vybranom zadaní. Server počúva iba na `127.0.0.1:3000`; ukončíte ho cez `Ctrl+C`. Ak PowerShell blokuje `npm.ps1`, používajte namiesto `npm` príkaz `npm.cmd`.
+
+## Časť 1 – Zadanie 2 (SQL injekcia)
+
+Stránka zadania je na `/sql-injection`. Na skutočnej SQLite databáze demonštruje výpis účtov a hesiel, cielené obídenie prihlasovania a neoprávnenú zmenu hesla. Používa jeden formulár, prepínač Zraniteľný/Zabezpečený a SQL inšpektor.
 
 Databáza `data/sql-injection.sqlite` sa vytvorí automaticky. Obsahuje iba syntetické účty `admin/admin123`, `student/student123` a `guest/guest123`. Čitateľné heslá slúžia výhradne na školskú demonštráciu, nie na produkčné použitie.
 
-## Demonštrácia
+### Demonštrácia
 
 1. Vyberte **Zraniteľný**, načítajte **Bežné prihlásenie** a kliknite na **Prihlásiť sa**. Prihlásenie uspeje. **Nesprávne heslo** bude zamietnuté.
 2. **Obídenie prihlásenia** po kliknutí na **Prihlásiť sa** vypíše všetky účty vrátane uložených hesiel. **Cielené obídenie prihlásenia** vráti len účet admin a jeho skutočné heslo. `wrong-password` je vstup útočníka; SELECT heslo nemení.
@@ -33,7 +37,7 @@ Karty iba vyplnia formulár. Všetky príklady používajú to isté tlačidlo P
 
 Jeden SELECT sa vykoná cez `.all()`. Na dva príkazy SQLite potrebuje `.exec()`, ktorému aplikácia odovzdá presne celý SQL z inšpektora. Laboratórium povoľuje iba obmedzenú dávku pôvodného SELECT a jedného UPDATE hesla v tabuľke users s podmienkou na jedno meno; ostatné zápisy a deštruktívne príkazy odmieta. Inšpektor po dávke ukáže skutočný počet dotknutých riadkov a stav účtov.
 
-## Reset databázy
+### Reset databázy
 
 Použite tlačidlo **Obnoviť databázu** alebo:
 
@@ -43,4 +47,29 @@ npm run reset-db
 
 Reset obnoví tri pôvodné účty. Bežný reštart servera zachová existujúce údaje.
 
-Zadanie 4 zostáva **Pripravuje sa**;
+[Screenshoty zadania 2](docs/screenshots/sql-injection/)
+
+## Časť 2 – Zadanie 4 (Inferenčný útok)
+
+Stránka zadania je na `/inference-attack`. Obranné laboratórium ukazuje vplyv ochrany na dostupnosť a presnosť mzdových štatistík. Používa existujúci Node.js, Express, SQLite cez `better-sqlite3` a samostatnú stránku v HTML, CSS a JavaScripte. Databáza `data/inference-attack.sqlite` obsahuje tabuľku `zamestnanci(id, meno, oddelenie, vek, plat)`. Pri inicializácii vznikne 36 fiktívnych záznamov, po 12 v oddeleniach IT, Personalistika a Financie.
+
+Verejný zoznam sprístupňuje ID, meno, oddelenie a vek. Backend vykonáva parametrizované dotazy `COUNT`, `SUM` a `AVG`. Verejný počet môžete filtrovať podľa oddelenia a veku aj vylúčiť jedného zamestnanca. Finančný dotaz musí zahrnúť celé skupiny oddelení rozdelené na vek do 39 rokov a od 40 rokov. Každá pevná skupina musí mať aspoň päť členov. Priame zobrazenie individuálneho platu API nepovoľuje.
+
+### Scenáre na obhajobu
+
+1. **Súčet a priemer za oddelenie.** Spustite scenár v základnom režime, potom v rozšírenom režime so zaokrúhľovaním alebo šumom. V SQL inšpektore porovnajte zverejnené hodnoty za celé IT.
+2. **Vekové skupiny.** Spustite scenár v základnom režime. Backend povolí oba priemery za celé šesťčlenné skupiny a zamietne výber, ktorý zahŕňa iba časti skupín. Pri minimálnej veľkosti 7 zamietne aj oba dotazy na celé vekové skupiny.
+3. **Podobnosť verejných skupín.** Spustite dva dotazy COUNT za Personalistiku. Zapnite obmedzenie podobnosti a zopakujte scenár. Druhý dotaz zamietne serverová kontrola histórie.
+
+Tlačidlo **Porovnať ochranné opatrenia** spustí vybraný scenár v šiestich oddelených experimentoch. SQL inšpektor umožňuje prepnúť na históriu ktoréhokoľvek z nich. **Obnoviť experiment** vyčistí históriu a výsledky pri rovnakom nastavení ochrany.
+
+### Ochranné opatrenia a ich obmedzenia
+
+| Opatrenie | Správanie a obmedzenie |
+| --- | --- |
+| Minimálna skupina | Nastaviteľné minimum 2 až 10 pre každý dotaz. Veľké skupiny prejdú aj pri aktívnej kontrole. |
+| Podobné dotazy | Zamietne skupinu odlišnú o jedného alebo dvoch členov od skôr povolenej skupiny. Platí v rámci experimentu a aj medzi rôznymi agregáciami. |
+| Zaokrúhľovanie | Mení finančný výsledok na násobok zvoleného kroku. Výsledok môže byť zhodný s presnou hodnotou. |
+| Náhodný šum | Mení finančný výsledok stabilnou odchýlkou pre rovnakú množinu a agregáciu v rámci experimentu. Pri kombinácii sa šum použije pred zaokrúhlením. Nový experiment má vlastné odchýlky. Formálne záruky diferenciálnej súkromnosti presahujú možnosti tejto ukážky. |
+
+[Dokumentácia zadania 4](docs/zadanie4.md) · [Screenshoty zadania 4](docs/screenshots/inference-attack/)

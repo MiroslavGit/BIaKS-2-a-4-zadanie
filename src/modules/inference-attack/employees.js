@@ -1,0 +1,43 @@
+// Fiktívne mzdy sú určené výhradne na inicializáciu databázy.
+export const employeeSeed = [
+  [1, 'Marek Hruška', 'IT', 22, 1855],
+  [2, 'Lucia Šimková', 'IT', 26, 2370],
+  [3, 'Martin Bielik', 'IT', 28, 2650],
+  [4, 'Natália Sláviková', 'IT', 31, 2915],
+  [5, 'Tomáš Kováč', 'IT', 35, 3245],
+  [6, 'Adela Horváthová', 'IT', 39, 3150],
+  [7, 'Filip Nemec', 'IT', 40, 3325],
+  [8, 'Jana Poláková', 'IT', 44, 3565],
+  [9, 'Michal Švec', 'IT', 48, 3980],
+  [10, 'Veronika Blahová', 'IT', 52, 4125],
+  [11, 'Juraj Benda', 'IT', 57, 3870],
+  [12, 'Ivana Mikulová', 'IT', 63, 4375],
+  [13, 'Petra Králiková', 'Personalistika', 24, 1325],
+  [14, 'Dušan Sýkora', 'Personalistika', 28, 1685],
+  [15, 'Júlia Pavlíková', 'Personalistika', 30, 1810],
+  [16, 'Peter Černý', 'Personalistika', 32, 1945],
+  [17, 'Katarína Holubová', 'Personalistika', 35, 2155],
+  [18, 'Viktor Turan', 'Personalistika', 38, 2290],
+  [19, 'Eva Belanová', 'Personalistika', 41, 2475],
+  [20, 'Róbert Malík', 'Personalistika', 44, 2520],
+  [21, 'Michaela Ondrejková', 'Personalistika', 47, 2685],
+  [22, 'Pavol Križan', 'Personalistika', 51, 2570],
+  [23, 'Alena Benková', 'Personalistika', 59, 2715],
+  [24, 'Stanislav Šebo', 'Personalistika', 64, 2835],
+  [25, 'Sandra Tichá', 'Financie', 23, 1475],
+  [26, 'Andrej Hudec', 'Financie', 25, 1690],
+  [27, 'Nina Matušková', 'Financie', 29, 2065],
+  [28, 'Dominik Zelený', 'Financie', 33, 2175],
+  [29, 'Zuzana Urbanová', 'Financie', 36, 2450],
+  [30, 'Karol Majer', 'Financie', 39, 2675],
+  [31, 'Lenka Bartošová', 'Financie', 40, 3040],
+  [32, 'Milan Jánošík', 'Financie', 43, 3155],
+  [33, 'Klára Konečná', 'Financie', 49, 3360],
+  [34, 'Štefan Rybár', 'Financie', 54, 3435],
+  [35, 'Monika Drábová', 'Financie', 60, 3810],
+  [36, 'Roman Sedlák', 'Financie', 65, 4265],
+];
+
+export function listEmployees(db) {
+  return db.prepare('SELECT id, meno, oddelenie, vek FROM zamestnanci ORDER BY id').all();
+}
