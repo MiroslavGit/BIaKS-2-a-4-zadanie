@@ -86,5 +86,3 @@ Manuálny formulár používa bežné chránené API nad `data/inference-attack.
 - `src/modules/inference-attack/routes.js` – API, samostatný endpoint výučbových scenárov.
 - `public/inference-attack.js` – ovládanie a požiadavky API.
 - `public/inference-results.js` – zobrazenie SQL inšpektora, výpočtu a porovnania.
-
-Výučbové experimenty sú určené výhradne na lokálnu demonštráciu s fiktívnymi údajmi. Nie sú určené na analýzu skutočných miezd alebo externých systémov. Pôvodné screenshoty zadania 4 môžu zobrazovať staršie rozhranie.
