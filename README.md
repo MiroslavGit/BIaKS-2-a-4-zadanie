@@ -55,13 +55,15 @@ Stránka zadania je na `/inference-attack`. Obranné laboratórium ukazuje vplyv
 
 Verejný zoznam sprístupňuje ID, meno, oddelenie a vek. Backend vykonáva parametrizované dotazy `COUNT`, `SUM` a `AVG`. Verejný počet môžete filtrovať podľa oddelenia a veku aj vylúčiť jedného zamestnanca. Finančný dotaz musí zahrnúť celé skupiny oddelení rozdelené na vek do 39 rokov a od 40 rokov. Každá pevná skupina musí mať aspoň päť členov. Priame zobrazenie individuálneho platu API nepovoľuje.
 
-### Scenáre na obhajobu
+### Demonštrácia
 
 1. **Súčet a priemer za oddelenie.** Spustite scenár v základnom režime, potom v rozšírenom režime so zaokrúhľovaním alebo šumom. V SQL inšpektore porovnajte zverejnené hodnoty za celé IT.
-2. **Vekové skupiny.** Spustite scenár v základnom režime. Backend povolí oba priemery za celé šesťčlenné skupiny a zamietne výber, ktorý zahŕňa iba časti skupín. Pri minimálnej veľkosti 7 zamietne aj oba dotazy na celé vekové skupiny.
+2. **Vekové skupiny.** V základnom režime prejdú oba priemery za celé šesťčlenné skupiny aj verejný počet dvoch zamestnancov. Finančný dotaz na časti skupín server zamietne. Doplnkové minimum 5 zamietne aj dotaz na verejný počet dvoch zamestnancov.
 3. **Podobnosť verejných skupín.** Spustite dva dotazy COUNT za Personalistiku. Zapnite obmedzenie podobnosti a zopakujte scenár. Druhý dotaz zamietne serverová kontrola histórie.
 
-Tlačidlo **Porovnať ochranné opatrenia** spustí vybraný scenár v šiestich oddelených experimentoch. SQL inšpektor umožňuje prepnúť na históriu ktoréhokoľvek z nich. **Obnoviť experiment** vyčistí históriu a výsledky pri rovnakom nastavení ochrany.
+Tlačidlo **Spustiť scenár** vykoná všetky jeho dotazy v novom experimente a zobrazí SQL, parametre a výsledky z tohto behu. **Porovnať ochranné opatrenia** spustí ten istý scenár v šiestich samostatných nastaveniach a vysvetlí výsledok každého z nich.
+
+V sekcii **Vlastný agregačný dotaz** sa pod formulárom zobrazí posledný výsledok. Opakované odoslania zdieľajú dočasný kontext, aby mala kontrola podobnosti k dispozícii predchádzajúce povolené skupiny. Zmena ochrany alebo tlačidlo **Obnoviť vlastné dotazy** tento kontext vyčistí.
 
 ### Ochranné opatrenia a ich obmedzenia
 

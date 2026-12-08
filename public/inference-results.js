@@ -11,10 +11,6 @@ const protectionLabels = {
   rounding: 'zaokrúhľovanie',
 };
 
-const filterLabels = {
-  department: 'Oddelenie', minAge: 'Minimálny vek', maxAge: 'Maximálny vek', excludeEmployeeId: 'Vylúčené ID',
-};
-
 export function element(tag, value = '', className = '') {
   const node = document.createElement(tag);
   node.textContent = value;
@@ -22,88 +18,92 @@ export function element(tag, value = '', className = '') {
   return node;
 }
 
-export function displayValue({ aggregate, value, applied }) {
+function displayValue({ aggregate, value, applied }) {
   if (value === null) return 'Žiadne záznamy';
   if (aggregate === 'COUNT') return number.format(value);
   const formatted = euro.format(value);
   return applied.length ? `≈ ${formatted}` : formatted;
 }
 
-export function queryStatus(response) {
-  if (!response.allowed) return ['Zamietnutý', 'badge-green'];
-  return response.applied.length ? ['Upravený výsledok', 'badge-amber'] : ['Povolený', 'badge-neutral'];
+export function publishedValues(responses) {
+  return responses.map((response) => element('li', `${response.label} · ${displayValue(response)}`));
 }
 
-export function renderHistory(target, history) {
-  const entries = history.map((response, index) => {
-    const [label, tone] = queryStatus(response);
-    const entry = element('details', '', 'history-entry');
-    entry.open = index === history.length - 1;
-    const header = element('summary');
+export function renderQueries(target, responses) {
+  const entries = responses.map((response) => {
+    const entry = element('article', '', 'query-record');
+    const header = element('div', '', 'query-record-heading');
+    const status = response.allowed ? 'Povolený' : 'Zamietnutý';
+    const tone = response.allowed ? 'badge-neutral' : 'badge-green';
     header.append(
-      element('span', `#${response.number} · ${response.aggregate}`),
-      element('span', label, `badge ${tone}`),
+      element('h3', `#${response.number} · ${response.label ?? response.aggregate}`),
+      element('span', status, `badge ${tone}`),
     );
 
     const code = element('pre', '', 'inspection-code');
     code.append(element('code', response.sql));
-    const filters = Object.entries(response.filters)
-      .filter(([, value]) => value !== null)
-      .map(([key, value]) => `${filterLabels[key]} – ${value}`);
-    const fields = element('dl', '', 'inspection-fields');
-    for (const [heading, value] of [
-      ['Parametre', JSON.stringify(response.parameters)],
-      ['Filtre', filters.join(', ') || 'Všetci zamestnanci'],
-      ['Zverejnený výsledok', response.allowed ? displayValue(response) : '—'],
-      ['Kontroly', response.allowed ? (response.checks.map((key) => protectionLabels[key]).join(', ') || 'Validácia filtrov') : response.rejection.message],
-      ['Úprava výsledku', response.allowed ? (response.applied.map((key) => protectionLabels[key]).join(' → ') || '—') : '—'],
-    ]) {
-      fields.append(element('dt', heading), element('dd', value));
+    const details = [['Parametre', JSON.stringify(response.parameters)]];
+    if (response.allowed) {
+      details.push(['Výsledok', displayValue(response)]);
+      if (response.checks.length) {
+        details.push(['Kontroly', response.checks.map((key) => protectionLabels[key]).join(', ')]);
+      }
+      if (response.applied.length) {
+        details.push(['Úprava výsledku', response.applied.map((key) => protectionLabels[key]).join(' → ')]);
+      }
+    } else {
+      details.push(['Dôvod', response.rejection.message]);
     }
 
-    let explanation = 'Backend vyhodnotil veľkosť a členstvo skupiny pred výpočtom agregácie.';
-    if (response.allowed) {
-      explanation = response.parameters.length
-        ? 'SQLite naviazal hodnoty filtrov na parametre ? a vypočítal výsledok agregácie.'
-        : 'SQLite vypočítal agregáciu nad všetkými záznamami.';
-    }
-    entry.append(header, code, fields, element('p', explanation, 'inspection-explanation'));
+    const fields = element('dl', '', 'inspection-fields');
+    for (const [label, value] of details) fields.append(element('dt', label), element('dd', value));
+    entry.append(header, code, fields);
     return entry;
   });
   target.replaceChildren(...entries);
 }
 
-export function summarize(responses) {
+export function describeRun(responses) {
   const allowed = responses.filter((response) => response.allowed);
+  const rejected = responses.filter((response) => !response.allowed);
+  const adjustments = new Set(allowed.flatMap((response) => response.applied));
+  const messages = [...new Set(rejected.map((response) => response.rejection.message))];
+  if (adjustments.size) {
+    messages.push(`Úpravy finančných výsledkov – ${[...adjustments].map((key) => protectionLabels[key]).join(' → ')}.`);
+  }
+
+  let title = 'Dotazy povolené';
+  let tone = 'result-neutral';
+  if (rejected.length) {
+    title = allowed.length ? 'Časť dotazov zamietnutá' : 'Dotazy zamietnuté';
+    tone = 'result-protected';
+  } else if (adjustments.size) {
+    title = 'Hodnoty upravené';
+    tone = 'result-modified';
+  }
   return {
     allowed,
-    blocked: responses.length - allowed.length,
-    modified: allowed.some((response) => response.applied.length),
+    title,
+    tone,
+    explanation: messages.join(' ') || 'Všetky dotazy splnili platné pravidlá.',
   };
 }
 
-export function comparisonRow({ title, responses }) {
-  const { allowed, blocked, modified } = summarize(responses);
-  const [status, tone] = allowed.length === 0
-    ? ['Zablokované', 'badge-green']
-    : blocked > 0
-      ? ['Čiastočne povolené', 'badge-green']
-      : modified
-        ? ['Upravené hodnoty', 'badge-amber']
-        : ['Povolené', 'badge-neutral'];
-
+export function comparisonRow(title, responses) {
+  const result = describeRun(responses);
   const row = element('tr');
   const heading = element('th', title);
   heading.scope = 'row';
   const values = element('td');
-  const published = element('ul', '', 'released-values');
-  for (const response of allowed) {
-    published.append(element('li', `${response.label} · ${displayValue(response)}`));
+  if (result.allowed.length) {
+    const published = element('ul', '', 'released-values');
+    published.append(...publishedValues(result.allowed));
+    values.append(published);
+  } else {
+    values.textContent = '—';
   }
-  if (allowed.length) values.append(published);
-  else values.textContent = '—';
-  const statusCell = element('td');
-  statusCell.append(element('span', status, `badge ${tone}`));
-  row.append(heading, element('td', allowed.length), element('td', blocked), values, statusCell);
+  const status = element('td', '', `comparison-outcome ${result.tone}`);
+  status.append(element('strong', result.title), element('p', result.explanation));
+  row.append(heading, values, status);
   return row;
 }

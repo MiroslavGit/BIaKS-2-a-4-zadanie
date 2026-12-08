@@ -113,8 +113,7 @@
   margin-top: 2px;
 }
 
-.inference-controls,
-.inference-workbench {
+.inference-controls {
   align-items: start;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -210,8 +209,7 @@
   gap: 12px;
 }
 
-.query-fields label,
-#inspector-source label {
+.query-fields label {
   color: var(--muted);
   font-size: 12px;
 }
@@ -224,63 +222,62 @@
   grid-column: 1 / -1;
 }
 
-#query-form [type="submit"] {
-  margin-top: 18px;
-}
-
-#scenario-steps {
-  margin: 12px 0 18px;
-  padding-left: 22px;
-}
-
-#scenario-steps li {
-  padding: 5px 0;
-}
-
-#scenario-steps .text-button {
-  padding: 3px 4px;
-  text-align: left;
-  font-size: 12px;
-}
-
-#scenario-steps .badge {
-  margin-left: 5px;
+.scenario-result {
+  border-top: 2px solid #3a6e79;
 }
 
 .inference-summary {
   margin-top: 14px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 6px;
   color: var(--muted);
   background: var(--input);
 }
 
+.inference-summary strong {
+  font-size: 16px;
+}
+
+.inference-summary p,
+.comparison-outcome p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.scenario-result .released-values {
+  margin-top: 12px;
+}
+
 .inference-summary.result-protected {
   border-color: #38745f;
+}
+
+.result-protected strong {
   color: var(--green);
 }
 
-.inference-summary.result-modified,
-.badge.badge-amber {
-  border: 1px solid #765837;
+.inference-summary.result-modified {
+  border-color: #765837;
   background: #372b20;
+}
+
+.result-modified strong {
   color: var(--amber);
 }
 
-#inspector-source {
-  margin: 12px 0;
+.result-neutral strong {
+  color: var(--text);
 }
 
-.inference-history {
+.query-records {
   display: grid;
-  gap: 8px;
-  max-height: 540px;
-  padding: 4px;
-  overflow: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
 }
 
-.history-entry {
+.query-record {
   min-width: 0;
   padding: 9px 12px;
   border: 1px solid var(--line);
@@ -288,9 +285,17 @@
   background: var(--input);
 }
 
-.history-entry summary .badge {
-  margin-left: 6px;
-  vertical-align: middle;
+.query-record-heading,
+.manual-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.query-record-heading h3 {
+  margin: 0;
+  font-size: 13px;
 }
 
 .inspection-code {
@@ -310,7 +315,6 @@
 }
 
 .inspection-fields dt,
-.inspection-explanation,
 #comparison-summary {
   color: var(--muted);
 }
@@ -320,13 +324,24 @@
   overflow-wrap: anywhere;
 }
 
-.inspection-explanation {
-  margin: 8px 0 0;
-  font-size: 12px;
+.manual-actions {
+  margin-top: 18px;
+}
+
+#manual-result:not(:empty) {
+  margin-top: 14px;
+}
+
+#manual-query > summary {
+  font-size: 17px;
 }
 
 #comparison table {
   min-width: 620px;
+}
+
+.comparison-outcome p {
+  font-size: 12px;
 }
 
 .released-values {
@@ -335,14 +350,14 @@
 }
 
 @media (max-width: 1000px) {
-  .inference-controls,
-  .inference-workbench {
+  .inference-controls {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 760px) {
-  .inference-scenarios {
+  .inference-scenarios,
+  .query-records {
     grid-template-columns: minmax(0, 1fr);
   }
 }

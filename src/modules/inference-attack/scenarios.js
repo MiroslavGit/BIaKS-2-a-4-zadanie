@@ -12,11 +12,12 @@ export const scenarios = [
   {
     id: 'age-groups',
     name: 'Vekové skupiny',
-    description: 'Porovnajte publikovanie priemeru v dvoch samostatných vekových skupinách a vo výbere, ktorý zahŕňa iba časti skupín.',
+    description: 'Porovnajte priemery za pevné vekové skupiny a účinok minimálnej veľkosti na malý verejný počet.',
     queries: [
       { label: 'Financie do 39 rokov', aggregate: 'AVG', filters: { department: 'Financie', maxAge: 39 } },
       { label: 'Financie od 40 rokov', aggregate: 'AVG', filters: { department: 'Financie', minAge: 40 } },
       { label: 'Financie od 30 do 54 rokov', aggregate: 'AVG', filters: { department: 'Financie', minAge: 30, maxAge: 54 } },
+      { label: 'Počet vo financiách od 45 do 58 rokov', aggregate: 'COUNT', filters: { department: 'Financie', minAge: 45, maxAge: 58 } },
     ],
   },
   {
