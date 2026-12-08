@@ -55,7 +55,11 @@ Stránka zadania je na `/inference-attack`. Obranné laboratórium ukazuje vplyv
 
 Verejný zoznam sprístupňuje ID, meno, oddelenie a vek. Backend vykonáva parametrizované dotazy `COUNT`, `SUM` a `AVG`. Verejný počet môžete filtrovať podľa oddelenia a veku aj vylúčiť jedného zamestnanca. Finančný dotaz musí zahrnúť celé skupiny oddelení rozdelené na vek do 39 rokov a od 40 rokov. Každá pevná skupina musí mať aspoň päť členov. Priame zobrazenie individuálneho platu API nepovoľuje.
 
-### Demonštrácia
+### Výučbová simulácia
+
+Sekcia **Výučbová simulácia s fiktívnymi údajmi** vysvetľuje rozdiel súčtov, rekonštrukciu súčtu z priemeru a počtu členov a zmenu zloženia skupiny po vekovom filtrovaní. Vstupy tvoria vymyslené body a počty. Každý príklad obsahuje výpočet a vysvetlenie rizika pre dôvernosť.
+
+### Databázové experimenty
 
 1. **Súčet a priemer za oddelenie.** Spustite scenár v základnom režime, potom v rozšírenom režime so zaokrúhľovaním alebo šumom. V SQL inšpektore porovnajte zverejnené hodnoty za celé IT.
 2. **Vekové skupiny.** V základnom režime prejdú oba priemery za celé šesťčlenné skupiny aj verejný počet dvoch zamestnancov. Finančný dotaz na časti skupín server zamietne. Doplnkové minimum 5 zamietne aj dotaz na verejný počet dvoch zamestnancov.

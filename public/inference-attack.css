@@ -113,6 +113,38 @@
   margin-top: 2px;
 }
 
+.teaching-example h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.teaching-example p:last-child,
+.protection-guide {
+  color: var(--muted);
+}
+
+.teaching-example p:last-child {
+  margin: 0;
+  font-size: 13px;
+}
+
+.teaching-calculation {
+  font: 13px/1.6 var(--mono);
+}
+
+.teaching-calculation strong {
+  color: var(--cyan);
+}
+
+.teaching-link,
+.protection-guide {
+  margin-top: 14px;
+}
+
+.protection-guide summary {
+  color: var(--text);
+}
+
 .inference-controls {
   align-items: start;
   grid-template-columns: repeat(2, minmax(0, 1fr));

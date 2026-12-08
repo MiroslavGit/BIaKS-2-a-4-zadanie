@@ -34,7 +34,7 @@
         <div>
           <div class="eyebrow"><span class="accent-line"></span> ZADANIE 04</div>
           <h1>Inferenčný útok<span class="heading-dot">.</span></h1>
-          <p class="subtitle">Porovnajte, ako ochrana ovplyvňuje dostupnosť a presnosť mzdových štatistík.</p>
+          <p class="subtitle">Preskúmajte matematiku inferencie a vplyv ochrany na zverejnené štatistiky.</p>
         </div>
       </div>
       <div id="lab-status" class="notification error" role="alert" hidden></div>
@@ -57,9 +57,55 @@
         </details>
       </section>
 
-      <section aria-labelledby="scenarios-title">
-        <div class="section-heading"><h2 id="scenarios-title">Pripravené scenáre</h2></div>
+      <section id="vyucbova-simulacia" class="panel" aria-labelledby="simulation-title">
+        <div class="panel-heading"><h2 id="simulation-title">Výučbová simulácia s fiktívnymi údajmi</h2></div>
+        <p class="panel-description">Všetky čísla v tejto časti sú vymyslené. Výsledky databázových dotazov uvidíte v samostatnej časti nižšie.</p>
+        <div class="scenario-grid inference-scenarios">
+          <article class="query-record teaching-example">
+            <h3>Rozdiel dvoch súčtov skupín</h3>
+            <dl class="inspection-fields">
+              <dt>Skupina A</dt><dd>6 členov, spolu 81 bodov</dd>
+              <dt>Skupina B</dt><dd>5 členov zo skupiny A, spolu 65 bodov</dd>
+            </dl>
+            <p class="inspection-code teaching-calculation">81 − 65 = <strong>16 bodov</strong></p>
+            <p>Rozdiel pripadá jedinému členovi, ktorý je iba v skupine A. Ak je členstvo známe, oba súčty spolu prezradia jeho hodnotu.</p>
+          </article>
+          <article class="query-record teaching-example">
+            <h3>Súčet z priemeru a počtu</h3>
+            <dl class="inspection-fields">
+              <dt>Priemer</dt><dd>13,5 bodu</dd>
+              <dt>Počet</dt><dd>8 členov</dd>
+            </dl>
+            <p class="inspection-code teaching-calculation">13,5 × 8 = <strong>108 bodov</strong></p>
+            <p>Z presného priemeru a počtu možno obnoviť súčet. Ochrana dôvernosti preto musí zohľadňovať aj kombinácie rôznych štatistík.</p>
+          </article>
+          <article class="query-record teaching-example">
+            <h3>Vplyv vekového filtra</h3>
+            <dl class="inspection-fields">
+              <dt>Vek 20 až 59</dt><dd>8 členov</dd>
+              <dt>Vek 30 až 59</dt><dd>5 členov</dd>
+            </dl>
+            <p class="inspection-code teaching-calculation">8 − 5 = <strong>3 vyradení členovia</strong></p>
+            <p>Posunutím vekovej hranice sa z výberu vyradila skupina ľudí vo veku 20 až 29 rokov. Pri známych vekoch možno určiť, koho sa zmena týka. V menšej skupine má každý člen väčší vplyv na priemer.</p>
+          </article>
+        </div>
+        <a class="button secondary teaching-link" href="#databazove-experimenty">Vyskúšať ochranné opatrenia</a>
+      </section>
+
+      <section id="databazove-experimenty" aria-labelledby="scenarios-title">
+        <div class="section-heading"><h2 id="scenarios-title">Databázové experimenty</h2></div>
+        <p class="panel-description">Tieto scenáre vykonávajú dotazy cez chránené API nad syntetickou databázou. Vyberte scenár a porovnajte základnú a rozšírenú ochranu.</p>
         <div id="scenario-cards" class="scenario-grid inference-scenarios"></div>
+        <details class="protection-guide">
+          <summary>Ako predviesť štyri ochranné opatrenia</summary>
+          <ul>
+            <li><strong>Minimálna veľkosť skupiny.</strong> V scenári Vekové skupiny minimum 5 zamietne dotaz na počet členov malej skupiny.</li>
+            <li><strong>Obmedzenie podobných dotazov.</strong> V scenári Podobnosť verejných skupín sa zamietne druhý dotaz.</li>
+            <li><strong>Zaokrúhľovanie.</strong> V scenári Súčet a priemer za oddelenie uvidíte finančné hodnoty ako násobky zvoleného kroku.</li>
+            <li><strong>Náhodný šum.</strong> V rovnakom scenári sa finančné hodnoty zverejnia s náhodnou odchýlkou.</li>
+          </ul>
+          <p>Každé opatrenie môžete zapnúť samostatne alebo použiť tlačidlo <strong>Porovnať ochranné opatrenia</strong>.</p>
+        </details>
       </section>
 
       <div class="lab-grid inference-controls">
@@ -135,10 +181,11 @@
       <details id="manual-query" class="panel">
         <summary>Vlastný agregačný dotaz</summary>
         <p class="panel-description">Vyskúšajte povolené mzdové a štatistické dotazy. Na vlastné dotazy platí rovnaké nastavenie ochrany ako pre pripravené scenáre.</p>
+        <p id="aggregate-help" class="panel-description">COUNT počíta zamestnancov vo vybranej skupine. SUM sčíta ich hrubé mesačné platy a AVG vypočíta priemerný hrubý mesačný plat.</p>
         <form id="query-form">
           <fieldset id="query-fields" disabled>
             <div class="query-fields">
-              <div><label for="aggregate">Agregácia</label><select id="aggregate" name="aggregate"><option value="COUNT">COUNT · Počet zamestnancov</option><option value="SUM">SUM · Súčet platov</option><option value="AVG">AVG · Priemerný plat</option></select></div>
+              <div><label for="aggregate">Agregácia</label><select id="aggregate" name="aggregate" aria-describedby="aggregate-help"><option value="COUNT">COUNT · Počet zamestnancov</option><option value="SUM">SUM · Súčet platov</option><option value="AVG">AVG · Priemerný plat</option></select></div>
               <div><label for="department">Oddelenie</label><select id="department" name="department"><option value="">Všetky oddelenia</option></select></div>
               <div><label for="min-age">Minimálny vek</label><input id="min-age" name="minAge" type="number" min="18" max="100" placeholder="Od 18 rokov"></div>
               <div><label for="max-age">Maximálny vek</label><input id="max-age" name="maxAge" type="number" min="18" max="100" placeholder="Do 100 rokov"></div>
