@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { hasOnlyKeys, prepareAggregate } from './aggregates.js';
 import { listEmployees } from './employees.js';
 import { checkRelease, fixedGroups, parseProtections, releaseValue } from './protections.js';
-import { scenarios } from './scenarios.js';
+import { scenarios, runDemo } from './scenarios.js';
 
 const experimentLifetime = 60 * 60 * 1000;
 const maxExperiments = 128;
@@ -19,6 +19,20 @@ export function inferenceAttackRouter(db) {
 
   router.get('/employees', (_req, res) => res.json({ employees, departments: [...departments] }));
   router.get('/scenarios', (_req, res) => res.json({ scenarios }));
+
+  // Pevné výučbové scenáre nad overeným fiktívnym datasetom v tej istej DB.
+  router.post('/demo', (req, res) => {
+    if (!hasOnlyKeys(req.body, ['scenarioId', 'protections'])
+      || typeof req.body.scenarioId !== 'string') {
+      return res.status(400).json({ error: 'Vyberte pripravený výučbový scenár.' });
+    }
+    const protections = parseProtections(req.body.protections);
+    if (!protections) return res.status(400).json({ error: 'Neplatné nastavenie ochrany.' });
+    const result = runDemo(db, req.body.scenarioId, protections);
+    if (!result) return res.status(404).json({ error: 'Neznámy výučbový scenár.' });
+    if (result.unavailable) return res.status(409).json({ error: 'Výučbové scenáre sú dostupné iba s pôvodnými 36 fiktívnymi záznamami. Databáza im nezodpovedá.' });
+    return res.json(result);
+  });
 
   router.post('/experiment', (req, res) => {
     const protections = parseProtections(req.body);

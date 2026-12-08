@@ -1,4 +1,5 @@
 const number = new Intl.NumberFormat('sk-SK');
+const average = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 6 });
 const euro = new Intl.NumberFormat('sk-SK', {
   style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 2,
 });
@@ -21,12 +22,8 @@ export function element(tag, value = '', className = '') {
 function displayValue({ aggregate, value, applied }) {
   if (value === null) return 'Žiadne záznamy';
   if (aggregate === 'COUNT') return number.format(value);
-  const formatted = euro.format(value);
+  const formatted = aggregate === 'AVG' ? `${average.format(value)} €` : euro.format(value);
   return applied.length ? `≈ ${formatted}` : formatted;
-}
-
-export function publishedValues(responses) {
-  return responses.map((response) => element('li', `${response.label} · ${displayValue(response)}`));
 }
 
 export function renderQueries(target, responses) {
@@ -63,47 +60,45 @@ export function renderQueries(target, responses) {
   target.replaceChildren(...entries);
 }
 
-export function describeRun(responses) {
-  const allowed = responses.filter((response) => response.allowed);
-  const rejected = responses.filter((response) => !response.allowed);
-  const adjustments = new Set(allowed.flatMap((response) => response.applied));
-  const messages = [...new Set(rejected.map((response) => response.rejection.message))];
-  if (adjustments.size) {
-    messages.push(`Úpravy finančných výsledkov – ${[...adjustments].map((key) => protectionLabels[key]).join(' → ')}.`);
-  }
+const resultLabels = {
+  inferred: { title: 'Útok úspešný', tone: 'result-exposed' },
+  blocked: { title: 'Útok zablokovaný', tone: 'result-protected' },
+  estimate: { title: 'Získaný odhad', tone: 'result-modified' },
+};
 
-  let title = 'Dotazy povolené';
-  let tone = 'result-neutral';
-  if (rejected.length) {
-    title = allowed.length ? 'Časť dotazov zamietnutá' : 'Dotazy zamietnuté';
-    tone = 'result-protected';
-  } else if (adjustments.size) {
-    title = 'Hodnoty upravené';
-    tone = 'result-modified';
+export function renderDemoResult(summary, values, { result, responses }) {
+  const { title, tone } = resultLabels[result.status];
+  summary.classList.add(tone);
+  summary.replaceChildren(
+    element('strong', title),
+    element('p', `Fiktívny cieľ: ${result.target}`),
+  );
+  if (result.value !== null) {
+    summary.append(element('div', euro.format(result.value), 'derived-salary'),
+      element('p', result.status === 'estimate' ? 'Odhadovaný plat' : 'Odvodený plat'));
+    const { fromAverage, sumA, sumB } = result.calculation;
+    if (fromAverage) {
+      const [nA, avgA, nB, avgB] = responses.map(({ value }) => value);
+      values.append(
+        element('li', `Súčet A = AVG(A) × COUNT(A) = ${average.format(avgA)} × ${nA} ≈ ${euro.format(sumA)}`),
+        element('li', `Súčet B = AVG(B) × COUNT(B) = ${average.format(avgB)} × ${nB} ≈ ${euro.format(sumB)}`),
+      );
+    }
+    values.append(element('li', `${euro.format(sumA)} − ${euro.format(sumB)} = ${euro.format(result.value)}`));
+    if (fromAverage) values.append(element('li', 'Zobrazené priemery sú skrátené na najviac 6 desatinných miest; výpočet používa plnú presnosť.'));
+    values.hidden = false;
   }
-  return {
-    allowed,
-    title,
-    tone,
-    explanation: messages.join(' ') || 'Všetky dotazy splnili platné pravidlá.',
-  };
+  summary.append(element('p', result.explanation));
 }
 
-export function comparisonRow(title, responses) {
-  const result = describeRun(responses);
+export function comparisonRow(title, { result }) {
   const row = element('tr');
   const heading = element('th', title);
   heading.scope = 'row';
-  const values = element('td');
-  if (result.allowed.length) {
-    const published = element('ul', '', 'released-values');
-    published.append(...publishedValues(result.allowed));
-    values.append(published);
-  } else {
-    values.textContent = '—';
-  }
-  const status = element('td', '', `comparison-outcome ${result.tone}`);
-  status.append(element('strong', result.title), element('p', result.explanation));
+  const values = element('td', result.value === null ? '—' : `${result.status === 'estimate' ? '≈ ' : ''}${euro.format(result.value)}`);
+  const { title: statusTitle, tone } = resultLabels[result.status];
+  const status = element('td', '', `comparison-outcome ${tone}`);
+  status.append(element('strong', statusTitle), element('p', result.explanation));
   row.append(heading, values, status);
   return row;
 }

@@ -51,31 +51,40 @@ Reset obnoví tri pôvodné účty. Bežný reštart servera zachová existujúc
 
 ## Časť 2 – Zadanie 4 (Inferenčný útok)
 
-Stránka zadania je na `/inference-attack`. Obranné laboratórium ukazuje vplyv ochrany na dostupnosť a presnosť mzdových štatistík. Používa existujúci Node.js, Express, SQLite cez `better-sqlite3` a samostatnú stránku v HTML, CSS a JavaScripte. Databáza `data/inference-attack.sqlite` obsahuje tabuľku `zamestnanci(id, meno, oddelenie, vek, plat)`. Pri inicializácii vznikne 36 fiktívnych záznamov, po 12 v oddeleniach IT, Personalistika a Financie.
+Stránka `/inference-attack` demonštruje, ako sa z povolených skupinových agregácií nad výlučne fiktívnymi údajmi môže odvodiť individuálna hodnota. Projekt používa existujúci Node.js, Express, SQLite cez `better-sqlite3` a HTML, CSS a JavaScript.
 
-Verejný zoznam sprístupňuje ID, meno, oddelenie a vek. Backend vykonáva parametrizované dotazy `COUNT`, `SUM` a `AVG`. Verejný počet môžete filtrovať podľa oddelenia a veku aj vylúčiť jedného zamestnanca. Finančný dotaz musí zahrnúť celé skupiny oddelení rozdelené na vek do 39 rokov a od 40 rokov. Každá pevná skupina musí mať aspoň päť členov. Priame zobrazenie individuálneho platu API nepovoľuje.
+Databáza `data/inference-attack.sqlite` obsahuje tabuľku `zamestnanci(id, meno, oddelenie, vek, plat)` s 36 syntetickými zamestnancami (12 v každom z troch oddelení). Verejný zoznam obsahuje iba ID, meno, oddelenie a vek.
 
-### Výučbová simulácia
+### Tri výučbové scenáre
 
-Sekcia **Výučbová simulácia s fiktívnymi údajmi** vysvetľuje rozdiel súčtov, rekonštrukciu súčtu z priemeru a počtu členov a zmenu zloženia skupiny po vekovom filtrovaní. Vstupy tvoria vymyslené body a počty. Každý príklad obsahuje výpočet a vysvetlenie rizika pre dôvernosť.
+1. Rozdiel súčtov platov – dve skupinové finančné agregácie.
+2. Odvodenie platu z priemerov – štyri dotazy COUNT a AVG; súčty vznikajú výpočtom z počtu a priemeru.
+3. Inferencia pomocou vekového filtra – dve skupinové agregácie nad menšími vekovými skupinami.
 
-### Databázové experimenty
+Vyberte scenár, nastavte režim **Bez ochrany (demo)** a stlačte **Spustiť útok**. SQL inšpektor zobrazí skutočne vykonané dotazy, parametre a zverejnené výsledky. Výsledkový panel zobrazí matematický výpočet, odvodenú fiktívnu hodnotu, odhad alebo dôvod blokovania. Žiadny scenár nevykonáva individuálny dotaz na plat.
 
-1. **Súčet a priemer za oddelenie.** Spustite scenár v základnom režime, potom v rozšírenom režime so zaokrúhľovaním alebo šumom. V SQL inšpektore porovnajte zverejnené hodnoty za celé IT.
-2. **Vekové skupiny.** V základnom režime prejdú oba priemery za celé šesťčlenné skupiny aj verejný počet dvoch zamestnancov. Finančný dotaz na časti skupín server zamietne. Doplnkové minimum 5 zamietne aj dotaz na verejný počet dvoch zamestnancov.
-3. **Podobnosť verejných skupín.** Spustite dva dotazy COUNT za Personalistiku. Zapnite obmedzenie podobnosti a zopakujte scenár. Druhý dotaz zamietne serverová kontrola histórie.
+Všetky výučbové scenáre aj vlastné agregačné dotazy používajú jedinú databázu `data/inference-attack.sqlite` a existujúce databázové spojenie. Nevytvára sa druhá databáza. Pred výučbovým behom sa v čítacej transakcii overí zhoda údajov s pôvodnými 36 fiktívnymi záznamami. Pri nezhode sa scenár nespustí. API výučbovej ukážky prijíma iba identifikátor jedného z troch pevných scenárov a nastavenie opatrení; neprijíma vlastné filtre, SQL, cieľ ani cestu k databáze. Databázové údaje sa počas experimentu nemenia.
 
-Tlačidlo **Spustiť scenár** vykoná všetky jeho dotazy v novom experimente a zobrazí SQL, parametre a výsledky z tohto behu. **Porovnať ochranné opatrenia** spustí ten istý scenár v šiestich samostatných nastaveniach a vysvetlí výsledok každého z nich.
-
-V sekcii **Vlastný agregačný dotaz** sa pod formulárom zobrazí posledný výsledok. Opakované odoslania zdieľajú dočasný kontext, aby mala kontrola podobnosti k dispozícii predchádzajúce povolené skupiny. Zmena ochrany alebo tlačidlo **Obnoviť vlastné dotazy** tento kontext vyčistí.
-
-### Ochranné opatrenia a ich obmedzenia
+Zapnite **S ochranou**, vyberte opatrenie a experiment zopakujte. Tlačidlo **Porovnať ochranné opatrenia** vykoná rovnaký scenár v šiestich samostatných nastaveniach. Výsledky pochádzajú z aktuálnych SQLite dotazov a následných výpočtov; nie sú statickými odpoveďami.
 
 | Opatrenie | Správanie a obmedzenie |
 | --- | --- |
-| Minimálna skupina | Nastaviteľné minimum 2 až 10 pre každý dotaz. Veľké skupiny prejdú aj pri aktívnej kontrole. |
-| Podobné dotazy | Zamietne skupinu odlišnú o jedného alebo dvoch členov od skôr povolenej skupiny. Platí v rámci experimentu a aj medzi rôznymi agregáciami. |
-| Zaokrúhľovanie | Mení finančný výsledok na násobok zvoleného kroku. Výsledok môže byť zhodný s presnou hodnotou. |
-| Náhodný šum | Mení finančný výsledok stabilnou odchýlkou pre rovnakú množinu a agregáciu v rámci experimentu. Pri kombinácii sa šum použije pred zaokrúhlením. Nový experiment má vlastné odchýlky. Formálne záruky diferenciálnej súkromnosti presahujú možnosti tejto ukážky. |
+| Minimálna skupina | Predvolené minimum 5 zamestnancov. Blokuje malé skupiny, nie všetky rozdiely veľkých skupín. |
+| Podobné dotazy | Zamieta skupiny, ktoré sa od predtým povolenej skupiny líšia len o jedného alebo dvoch členov. Stav sa udržiava iba v rámci konkrétneho experimentu. |
+| Zaokrúhľovanie | Mení zverejnené SUM a AVG na násobok zvoleného kroku. Výsledok inferencie sa označí ako odhad. |
+| Náhodný šum | Mení SUM a AVG stabilnou odchýlkou v rámci jedného experimentu. Pri kombinácii sa šum použije pred zaokrúhlením. Nejde o formálnu diferenciálnu súkromnosť. |
 
-[Dokumentácia zadania 4](docs/zadanie4.md) · [Screenshoty zadania 4](docs/screenshots/inference-attack/)
+### Vlastný agregačný dotaz
+
+Manuálny formulár používa bežné chránené API nad `data/inference-attack.sqlite`. Zachováva pravidlo pevných skupín podľa oddelenia a veku (do 39 rokov alebo od 40 rokov). Každá skupina musí mať aspoň päť členov. Vybrané doplnkové ochrany sa uplatňujú tiež. API nepovoľuje priamy dotaz na individuálny plat a nikdy neposiela platy v zozname zamestnancov. Opakované vlastné dotazy zdieľajú dočasný kontext; obnovením vlastných dotazov sa vyčistí.
+
+### Orientácia v kóde
+
+- `src/modules/inference-attack/scenarios.js` – pevné výučbové experimenty, výpočty a hodnotenie výsledku.
+- `src/modules/inference-attack/protections.js` – ochrany bežného API a úprava publikovaných agregácií.
+- `src/modules/inference-attack/aggregates.js` – validácia a parametrizované agregačné SQL dotazy.
+- `src/modules/inference-attack/routes.js` – API, samostatný endpoint výučbových scenárov.
+- `public/inference-attack.js` – ovládanie a požiadavky API.
+- `public/inference-results.js` – zobrazenie SQL inšpektora, výpočtu a porovnania.
+
+Výučbové experimenty sú určené výhradne na lokálnu demonštráciu s fiktívnymi údajmi. Nie sú určené na analýzu skutočných miezd alebo externých systémov. Pôvodné screenshoty zadania 4 môžu zobrazovať staršie rozhranie.

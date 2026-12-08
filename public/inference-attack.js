@@ -1,4 +1,4 @@
-import { comparisonRow, describeRun, element, publishedValues, renderQueries } from './inference-results.js';
+import { comparisonRow, element, renderQueries, renderDemoResult } from './inference-results.js';
 
 const byId = (id) => document.getElementById(id);
 const modes = [byId('mode-base'), byId('mode-extended')];
@@ -96,24 +96,20 @@ async function perform(operation, errorId = 'lab-status') {
   }
 }
 
-function displayScenario(responses = [], pending = false) {
+function displayScenario(run = null, pending = false) {
   const summary = byId('run-summary');
   const values = byId('run-values');
   summary.className = 'inference-summary';
   values.hidden = true;
   values.replaceChildren();
+  const responses = run?.responses ?? [];
   byId('scenario-inspector').hidden = responses.length === 0;
   renderQueries(byId('scenario-queries'), responses);
-  if (!responses.length) {
+  if (!run) {
     summary.textContent = pending ? 'Vykonávajú sa dotazy scenára…' : 'Zatiaľ bez výsledku.';
     return;
   }
-
-  const { allowed, title, tone, explanation } = describeRun(responses);
-  summary.classList.add(tone);
-  summary.replaceChildren(element('strong', title), element('p', explanation));
-  values.replaceChildren(...publishedValues(allowed));
-  values.hidden = allowed.length === 0;
+  renderDemoResult(summary, values, run);
 }
 
 function clearComparison() {
@@ -157,24 +153,15 @@ function executeQuery({ aggregate, filters }, experimentId) {
   return request('/query', { aggregate, filters, experimentId });
 }
 
-async function executeScenario(settings) {
-  const { experimentId } = await request('/experiment', settings);
-  const responses = [];
-  try {
-    for (const query of scenario.queries) {
-      const response = await executeQuery(query, experimentId);
-      responses.push({ ...response, label: query.label });
-    }
-  } finally {
-    await request('/reset', { experimentId });
-  }
-  return responses;
+function executeScenario(protections) {
+  // Endpoint prijíma iba identifikátor pevného príkladu a ochrany.
+  return request('/demo', { scenarioId: scenario.id, protections });
 }
 
 async function compareProtections() {
   const all = readOptions();
   const configurations = [
-    ['Základná ochrana', {}],
+    ['Bez ochrany (demo)', {}],
     [`Minimálna skupina (${all.minimumGroup})`, { minimumGroup: all.minimumGroup }],
     ['Podobné dotazy', { similarQueries: true }],
     [`Zaokrúhľovanie (${all.rounding} €)`, { rounding: all.rounding }],
@@ -188,8 +175,8 @@ async function compareProtections() {
   progress.textContent = `Prebieha porovnanie – ${scenario.name}.`;
   try {
     for (const [title, settings] of configurations) {
-      const responses = await executeScenario(settings);
-      byId('comparison-rows').append(comparisonRow(title, responses));
+      const run = await executeScenario(settings);
+      byId('comparison-rows').append(comparisonRow(title, run));
       byId('comparison-table').hidden = false;
     }
   } finally {
@@ -218,7 +205,8 @@ function populateScenarios({ scenarios }) {
     content.append(
       element('strong', item.name),
       element('span', item.description),
-      element('code', `Počet dotazov · ${item.queries.length}`),
+      element('span', `Cieľ: ${item.target}`),
+      element('code', `Počet dotazov · ${item.queryCount}`),
     );
     card.append(content);
     card.addEventListener('click', () => selectScenario(item));
@@ -241,7 +229,7 @@ protectionOptions.addEventListener('change', () => {
 });
 
 runButton.addEventListener('click', () => perform(async () => {
-  displayScenario([], true);
+  displayScenario(null, true);
   try {
     displayScenario(await executeScenario(activeProtections()));
   } catch (error) {
